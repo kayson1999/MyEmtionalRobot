@@ -3,6 +3,7 @@ from typing import List, Dict, Any, Optional
 import chromadb
 from chromadb.config import Settings
 import os
+import time
 from config import Config
 import logging
 import uuid
@@ -101,7 +102,7 @@ class ChromaMemoryManager:
                 {
                     "session_id": conversation["session_id"],
                     "emotion": emotion,
-                    "timestamp": str(uuid.uuid4().time_low),
+                    "timestamp": str(int(time.time())),
                 }
             ],
         )

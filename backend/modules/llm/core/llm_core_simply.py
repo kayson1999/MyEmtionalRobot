@@ -160,9 +160,30 @@ class SimpleEmotionalChatEngine:
 
         # step1. 安全检查
 
-        # step2. 上下文构建：短期记忆、长期记忆
+        # step2. 上下文构建：短期记忆（按时间顺序）、长期记忆（语义检索）
         recent_context = ""
         long_term_context = ""
+
+        # step2.1 从 MySQL 按时间顺序读取最近对话历史（短期记忆）
+        # 注意：当前用户消息已提前存入DB，需排除最后一条避免重复
+        try:
+            with DatabaseManager() as db_manager:
+                recent_msgs = db_manager.get_session_history_for_context(
+                    session_id=session_id, limit=11
+                )
+                # 排除最后一条（即当前用户刚发送的消息，已在 input 中传入）
+                if recent_msgs and recent_msgs[-1]["role"] == "user":
+                    recent_msgs = recent_msgs[:-1]
+                if recent_msgs:
+                    lines = []
+                    for msg in recent_msgs:
+                        role_label = "用户" if msg["role"] == "user" else "ForU情感助手"
+                        lines.append(f"{role_label}：{msg['content']}")
+                    recent_context = "\n".join(lines)
+        except Exception as e:
+            logger.error("Failed to retrieve recent context from DB: %s", e)
+
+        # step2.2 从向量数据库检索语义相关的长期记忆
         if self.vector_store:
             try:
                 memorys = self.vector_store.retrieve_memories(
@@ -179,10 +200,11 @@ class SimpleEmotionalChatEngine:
         if self.chain:
             try:
                 # 4. 使用链生成回应 (chain.invoke) - 包含长期记忆
+                history_text = recent_context.strip() if recent_context.strip() else "（这是新对话的开始）"
                 response = self.chain.invoke(
                     {
                         "memory": long_term_context,
-                        "history": recent_context.strip(),
+                        "history": history_text,
                         "input": user_input,
                     }
                 )

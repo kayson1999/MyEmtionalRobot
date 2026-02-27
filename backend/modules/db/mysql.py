@@ -301,6 +301,33 @@ class DatabaseManager:
         
         return count or 0
 
+    def get_session_history_for_context(self, session_id: str, limit: int = 10) -> list:
+        """
+        获取指定会话最近 N 条对话记录（user + assistant），按时间正序排列。
+        供 LLM 内部构建 history 上下文使用，不做用户权限验证。
+
+        Args:
+            session_id: 会话ID
+            limit: 最多返回条数，默认10
+        Returns:
+            list[dict]: 消息列表（时间正序，最旧的在前）
+        """
+        messages = (
+            self.db.query(DBChatMessage)
+            .filter(DBChatMessage.sSessionId == session_id)
+            .order_by(DBChatMessage.dCreateTime.desc())
+            .limit(limit)
+            .all()
+        )
+        # 反转为时间正序（最旧的在前，最新的在后）
+        result = []
+        for msg in reversed(messages):
+            result.append({
+                "role": msg.sRole,
+                "content": msg.sContent,
+            })
+        return result
+
     def get_recent_user_messages(self, session_id: str, limit: int = 10) -> list:
         """
         获取指定会话最近N条用户消息的内容（用于情绪分布分析）
