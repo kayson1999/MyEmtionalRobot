@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+
+# Environment Variables
+*.env
+config.env
+
+# Database
+*.db
+*.sqlite3
+chroma_db/
+
+# Log Files
+*.log
+logs/
+backend/logs/
+frontend/logs/

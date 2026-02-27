@@ -1,0 +1,7 @@
+# 这是一个示例 HTTP 请求，演示如何调用情感机器人 API 进行简单聊天。
+curl -X POST http://localhost:8000/chat/simple \
+  -H "Content-Type: application/json" \
+  -d '{
+    "message": "你好，我现在好难过，要上班了，能安慰下我吗？", 
+    "user_id": "test_user_001"
+  }'
